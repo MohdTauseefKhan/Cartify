@@ -15,4 +15,6 @@ public interface ProductRepository extends JpaRepository<Product,Long> {
     Page<Product> findByNameContainingIgnoreCaseAndActiveTrue(String name, Pageable pageable);
 
     List<Product> findByActiveTrue();
+
+    boolean existsByCategoryIdAndActiveTrue(Long id);
 }

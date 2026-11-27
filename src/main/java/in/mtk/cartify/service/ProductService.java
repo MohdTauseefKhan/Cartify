@@ -30,6 +30,7 @@ public class ProductService {
         Category category = categoryService.getCategoryById(productRequest.getCategoryId());
         product.setCategory(category);
 
+        productRepository.save(product);
     }
 
     public List<ProductResponse> getAllProducts() {
