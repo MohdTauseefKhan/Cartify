@@ -1,5 +1,6 @@
 package in.mtk.cartify.service;
 
+import in.mtk.cartify.entity.CustomUserDetails;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -37,10 +38,10 @@ public class JWTService {
 
     }
 
-    public boolean validateToken(String token, UserDetails userDetails){
+    public boolean validateToken(String token, CustomUserDetails customUserDetails){
         String email = extractEmail(token);
 
-        return email.equals(userDetails.getUsername());
+        return email.equals(customUserDetails.getUsername());
     }
 
     public String extractEmail(String token) {

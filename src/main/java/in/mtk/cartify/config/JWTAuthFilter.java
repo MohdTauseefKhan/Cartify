@@ -38,14 +38,14 @@ public class JWTAuthFilter extends OncePerRequestFilter {
         String email = jwtService.extractEmail(token);
 
         if(SecurityContextHolder.getContext().getAuthentication()==null){
-            UserDetails userDetails =
-                    customUserDetailsService.loadUserByUsername(email);
-            if(jwtService.validateToken(token,userDetails)){
+             CustomUserDetails customUserDetails =
+                     customUserDetailsService.loadUserByUsername(email);
+            if(jwtService.validateToken(token,customUserDetails)){
                 Authentication authentication =
                         new UsernamePasswordAuthenticationToken(
-                                userDetails,
+                                customUserDetails,
                                 null,
-                                userDetails.getAuthorities()
+                                customUserDetails.getAuthorities()
                         );
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }

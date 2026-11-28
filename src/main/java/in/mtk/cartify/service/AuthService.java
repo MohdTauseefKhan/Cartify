@@ -3,6 +3,7 @@ package in.mtk.cartify.service;
 import in.mtk.cartify.dto.LoginResponse;
 import in.mtk.cartify.dto.RegisterRequest;
 import in.mtk.cartify.dto.RegisterResponse;
+import in.mtk.cartify.entity.Role;
 import in.mtk.cartify.entity.User;
 import in.mtk.cartify.mapper.UserMapper;
 import in.mtk.cartify.repository.UserRepository;
@@ -23,14 +24,18 @@ public class AuthService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JWTService jwtService;
+    private final RoleService roleService;
 
     public RegisterResponse register(RegisterRequest registerRequest) {
+
         User user = userMapper.registerRequestToUser(registerRequest);
+        Role role = roleService.getRoleById(1L);
+
         user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
         user.setCreatedAt(LocalDateTime.now());
-        user.setRole("ROLE_USER");
+        user.setRole(role);
         userRepository.save(user);
-        return userMapper.userToUserResponse(user);
+        return userMapper.userToRegisterResponse(user);
     }
 
     public LoginResponse login(UserDetails userDetails) {
