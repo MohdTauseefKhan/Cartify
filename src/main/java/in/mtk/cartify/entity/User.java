@@ -21,6 +21,7 @@ public class User {
     private String password;
     private String name;
     private LocalDateTime createdAt;
+    private boolean enabled = true;
 
     @ManyToOne
     @JoinColumn(name = "role_id")
