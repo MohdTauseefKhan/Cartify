@@ -1,5 +1,6 @@
 package in.mtk.cartify.config;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,6 +20,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JWTAuthFilter jwtAuthFilter;
+    private final JwtEntryPointException jwtEntryPointException;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity){
@@ -26,11 +28,15 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(
                         auth->{
+
                             auth.requestMatchers("/api/auth/**").permitAll()
+                                    .dispatcherTypeMatchers((DispatcherType.ERROR)).permitAll()
                                     .anyRequest().authenticated();
                         }
                 )
                 .httpBasic(Customizer.withDefaults())
+                .exceptionHandling(exception->
+                        exception.authenticationEntryPoint(jwtEntryPointException))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(
                         session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));

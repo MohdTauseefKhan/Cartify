@@ -4,6 +4,7 @@ import in.mtk.cartify.dto.CategoryRequest;
 import in.mtk.cartify.dto.CategoryResponse;
 import in.mtk.cartify.entity.Category;
 import in.mtk.cartify.service.CategoryService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,7 @@ public class CategoryController {
     private final CategoryService categoryService;
 
     @PostMapping
-    public ResponseEntity<String> createCategory(@RequestBody CategoryRequest categoryRequest){
+    public ResponseEntity<String> createCategory(@Valid @RequestBody CategoryRequest categoryRequest){
         categoryService.createCategory(categoryRequest);
         return ResponseEntity.ok("Category Created");
     }
@@ -29,7 +30,7 @@ public class CategoryController {
 
     @PutMapping("/{id}")
     public ResponseEntity<String> updateCategory(@PathVariable Long id,
-                                                 @RequestBody CategoryRequest categoryRequest){
+                                                 @Valid @RequestBody CategoryRequest categoryRequest){
         categoryService.updateCategoryById(id,categoryRequest);
         return ResponseEntity.ok("Category Updated");
 

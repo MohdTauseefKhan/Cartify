@@ -2,19 +2,20 @@ package in.mtk.cartify.service;
 
 import in.mtk.cartify.dto.ProductRequest;
 import in.mtk.cartify.dto.ProductResponse;
+import in.mtk.cartify.dto.ProductUpdateRequest;
 import in.mtk.cartify.entity.Category;
 import in.mtk.cartify.entity.Product;
+import in.mtk.cartify.exception.ResourceNotFoundException;
 import in.mtk.cartify.mapper.ProductMapper;
 import in.mtk.cartify.repository.ProductRepository;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -40,21 +41,25 @@ public class ProductService {
 
 
     public ProductResponse getProductById(Long id) {
-        Product product = productRepository.findById(id).orElseThrow();
+        Product product = productRepository.findByIdAndActiveTrue(id).orElseThrow(()->
+                new ResourceNotFoundException("Cannot Find Product With Id: "+id)
+        );
         return productMapper.toProductResponse(product);
     }
 
 
     @Transactional
-    public void updateProductById(Long id, ProductRequest productRequest) {
-        Product product = productRepository.findById(id).orElseThrow();
+    public void updateProductById(Long id, ProductUpdateRequest productRequest) {
+        Product product = productRepository.findByIdAndActiveTrue(id).orElseThrow(()->
+                new ResourceNotFoundException("Cannot Find Product With Id: "+id));
         productMapper.updateProductFromProductRequest(productRequest,product);
         productRepository.save(product);
     }
 
     @Transactional
     public void deleteProductById(Long id) {
-        Product product = productRepository.findById(id).orElseThrow();
+        Product product = productRepository.findByIdAndActiveTrue(id).orElseThrow(()->
+                new ResourceNotFoundException("Cannot Find Product With Id: "+id));
         product.setActive(false);
         productRepository.save(product);
     }

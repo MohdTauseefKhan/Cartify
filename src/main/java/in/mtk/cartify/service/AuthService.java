@@ -5,6 +5,7 @@ import in.mtk.cartify.dto.RegisterRequest;
 import in.mtk.cartify.dto.RegisterResponse;
 import in.mtk.cartify.entity.Role;
 import in.mtk.cartify.entity.User;
+import in.mtk.cartify.exception.ResourceAlreadyExistsException;
 import in.mtk.cartify.mapper.UserMapper;
 import in.mtk.cartify.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,11 +29,14 @@ public class AuthService {
 
     public RegisterResponse register(RegisterRequest registerRequest) {
 
+        if(userRepository.existsByEmail(registerRequest.getEmail())){
+            throw new ResourceAlreadyExistsException("Email Already Exists");
+        }
+
         User user = userMapper.registerRequestToUser(registerRequest);
         Role role = roleService.getRoleById(1L);
 
         user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
-        user.setCreatedAt(LocalDateTime.now());
         user.setRole(role);
         userRepository.save(user);
         return userMapper.userToRegisterResponse(user);

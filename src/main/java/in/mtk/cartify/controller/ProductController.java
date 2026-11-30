@@ -2,9 +2,11 @@ package in.mtk.cartify.controller;
 
 import in.mtk.cartify.dto.ProductRequest;
 import in.mtk.cartify.dto.ProductResponse;
+import in.mtk.cartify.dto.ProductUpdateRequest;
 import in.mtk.cartify.entity.Product;
 import in.mtk.cartify.mapper.ProductMapper;
 import in.mtk.cartify.service.ProductService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -23,7 +25,7 @@ public class ProductController {
     private final ProductService productService;
 
     @PostMapping
-    public ResponseEntity<String> createProduct(@RequestBody ProductRequest productRequest){
+    public ResponseEntity<String> createProduct(@Valid @RequestBody ProductRequest productRequest){
 
         productService.createProduct(productRequest);
 
@@ -41,12 +43,10 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<String> updateProductById(@PathVariable Long id, @RequestBody ProductRequest productRequest){
-        if (productRequest!=null) {
-            productService.updateProductById(id, productRequest);
+    public ResponseEntity<String> updateProductById(@PathVariable Long id, @Valid @RequestBody ProductUpdateRequest productUpdateRequest){
+
+        productService.updateProductById(id, productUpdateRequest);
             return ResponseEntity.ok("Product Updated");
-        }
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST.value()).body("Product Cannot be Null");
     }
 
     @DeleteMapping("/{id}")

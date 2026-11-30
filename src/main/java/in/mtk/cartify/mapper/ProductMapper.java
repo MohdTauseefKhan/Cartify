@@ -2,6 +2,7 @@ package in.mtk.cartify.mapper;
 
 import in.mtk.cartify.dto.ProductRequest;
 import in.mtk.cartify.dto.ProductResponse;
+import in.mtk.cartify.dto.ProductUpdateRequest;
 import in.mtk.cartify.entity.Product;
 import org.mapstruct.*;
 
@@ -24,5 +25,5 @@ public interface ProductMapper {
     @Mapping(target = "active", ignore = true)
     @Mapping(target = "id", ignore = true)
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
-    void updateProductFromProductRequest(ProductRequest productRequest, @MappingTarget Product product);
+    void updateProductFromProductRequest(ProductUpdateRequest productRequest, @MappingTarget Product product);
 }
