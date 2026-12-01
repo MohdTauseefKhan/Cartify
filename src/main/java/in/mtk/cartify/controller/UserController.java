@@ -5,6 +5,7 @@ import in.mtk.cartify.dto.UserResponse;
 import in.mtk.cartify.dto.UserUpdateRequest;
 import in.mtk.cartify.entity.CustomUserDetails;
 import in.mtk.cartify.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,14 +24,14 @@ public class UserController {
     public ResponseEntity<UserResponse> getCurrentUser(
             @AuthenticationPrincipal CustomUserDetails customUserDetails
             ){
-        return ResponseEntity.ok(userService.getUserById(customUserDetails.getId()));
+        return ResponseEntity.ok(userService.getUserResponseById(customUserDetails.getId()));
     }
 
 
     @PutMapping("/me")
     public ResponseEntity<UserResponse> updateUser(
             @AuthenticationPrincipal CustomUserDetails customUserDetails,
-            @RequestBody UserUpdateRequest userUpdateRequest
+            @Valid @RequestBody UserUpdateRequest userUpdateRequest
             ){
         Long userId = customUserDetails.getId();
         UserResponse userResponse = userService.updateUser(userId,userUpdateRequest);
@@ -41,7 +42,7 @@ public class UserController {
     @PutMapping("/me/password")
     public ResponseEntity<String> changePassword(
             @AuthenticationPrincipal CustomUserDetails customUserDetails,
-            @RequestBody UserChangePasswordRequest request
+            @Valid @RequestBody UserChangePasswordRequest request
             ){
 
         Long userId = customUserDetails.getId();

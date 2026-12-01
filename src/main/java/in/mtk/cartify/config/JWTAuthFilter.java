@@ -71,7 +71,6 @@ public class JWTAuthFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
         boolean skip = request.getServletPath().startsWith("/api/auth/");
-        System.out.println("JWT Filter skipped: " + skip);
         return skip;
     }
 }
