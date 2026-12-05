@@ -20,4 +20,8 @@ public class CartItem {
     @Column(nullable = false)
     private int quantity;
 
+    @ManyToOne
+    @JoinColumn(name = "cart_id",nullable = false)
+    private Cart cart;
+
 }

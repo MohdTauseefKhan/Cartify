@@ -3,6 +3,7 @@ package in.mtk.cartify.service;
 import in.mtk.cartify.dto.LoginResponse;
 import in.mtk.cartify.dto.RegisterRequest;
 import in.mtk.cartify.dto.RegisterResponse;
+import in.mtk.cartify.entity.Cart;
 import in.mtk.cartify.entity.Role;
 import in.mtk.cartify.entity.User;
 import in.mtk.cartify.exception.ResourceAlreadyExistsException;
@@ -14,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
@@ -27,6 +29,7 @@ public class AuthService {
     private final JWTService jwtService;
     private final RoleService roleService;
 
+    @Transactional
     public RegisterResponse register(RegisterRequest registerRequest) {
 
         if(userRepository.existsByEmail(registerRequest.getEmail())){
@@ -35,10 +38,15 @@ public class AuthService {
 
         User user = userMapper.registerRequestToUser(registerRequest);
         Role role = roleService.getRoleById(1L);
+        Cart cart = new Cart();
 
         user.setPassword(passwordEncoder.encode(registerRequest.getPassword()));
         user.setRole(role);
+        user.setCart(cart);
+        cart.setUser(user);
+
         userRepository.save(user);
+
         return userMapper.userToRegisterResponse(user);
     }
 

@@ -1,7 +1,9 @@
 package in.mtk.cartify.entity;
 
 import jakarta.persistence.*;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
@@ -27,7 +29,7 @@ public class Cart {
     @JoinColumn(name = "user_id",nullable = false,unique = true)
     private User user;
 
-    @OneToMany
+    @OneToMany(cascade = CascadeType.ALL,mappedBy = "cart",orphanRemoval = true)
     private List<CartItem> cartItems = new ArrayList<>();
 
     @PrePersist

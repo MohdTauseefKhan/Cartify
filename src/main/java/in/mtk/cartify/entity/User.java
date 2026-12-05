@@ -34,6 +34,9 @@ public class User {
     @JoinColumn(name = "role_id",nullable = false)
     private Role role;
 
+    @OneToOne(mappedBy = "user",cascade = CascadeType.PERSIST)
+    private Cart cart;
+
     @PrePersist
     private void onCreate(){
         createdAt = LocalDateTime.now();

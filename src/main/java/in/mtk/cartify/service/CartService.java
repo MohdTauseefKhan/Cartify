@@ -1,26 +1,100 @@
 package in.mtk.cartify.service;
 
 import in.mtk.cartify.dto.CartItemRequest;
-import in.mtk.cartify.entity.Cart;
-import in.mtk.cartify.entity.User;
+import in.mtk.cartify.dto.CartItemResponse;
+import in.mtk.cartify.dto.CartResponse;
+import in.mtk.cartify.entity.*;
+import in.mtk.cartify.exception.InvalidQuantityRequest;
+import in.mtk.cartify.exception.ResourceNotFoundException;
+import in.mtk.cartify.mapper.CartMapper;
 import in.mtk.cartify.repository.CartRepository;
-import jakarta.validation.Valid;
+import in.mtk.cartify.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Optional;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class CartService {
 
     private final CartRepository cartRepository;
+    private final ProductRepository productRepository;
+    private final CartMapper cartMapper;
 
+    @Transactional
     public void addProductToCart(Long userId,CartItemRequest cartItemRequest) {
-        Optional<Cart> cart = cartRepository.findByUserId(userId);
+        Cart cart = cartRepository.findByUserId(userId).orElseThrow(
+                () -> new ResourceNotFoundException("Cart Not Found")
+        );
 
-        if (cart.isPresent()){
+        Product product = productRepository.findByIdAndActiveTrue(cartItemRequest.getProductId()).orElseThrow(
+                () -> new ResourceNotFoundException("Product Not Found")
+        );
 
+        if (cartItemRequest.getQuantity() <= 0) {
+            throw new InvalidQuantityRequest("Quantity must be greater than zero");
         }
+
+        List<CartItem> cartItems = cart.getCartItems();
+
+        CartItem existingCartItem = cartItems.stream()
+                .filter(item->
+                        item.getProduct().getId().equals(product.getId())
+                        )
+                .findFirst()
+                .orElse(null);
+
+        int currentQuantity = existingCartItem == null?
+                0:existingCartItem.getQuantity();
+
+        int newQuantity = currentQuantity + cartItemRequest.getQuantity();
+
+        if(newQuantity>product.getStock()){
+            throw new InvalidQuantityRequest("Requested Quantity Exceeds Current Stock");
+        }
+
+        if(existingCartItem!=null){
+            existingCartItem.setQuantity(newQuantity);
+        }else {
+            CartItem cartItem = new CartItem();
+            cartItem.setCart(cart);
+            cartItem.setProduct(product);
+            cartItem.setQuantity(cartItemRequest.getQuantity());
+
+            cartItems.add(cartItem);
+        }
+
+    }
+
+    public CartResponse getCart(Long userId) {
+        Cart cart = cartRepository.findByUserId(userId)
+                .orElseThrow(()->new ResourceNotFoundException("Cart Not Found"));
+        List<CartItemResponse> cartItemResponses = cart.getCartItems().stream()
+                .map(cartMapper::toCartItemResponse)
+                .toList();
+
+        BigDecimal subTotal = BigDecimal.valueOf(0);
+        BigDecimal total = BigDecimal.valueOf(0);
+
+            for(CartItemResponse cartItemResponse: cartItemResponses){
+                subTotal = cartItemResponse.getProductResponse().getPrice()
+                        .multiply(BigDecimal.valueOf(cartItemResponse.getQuantity()))
+                                .setScale(2, RoundingMode.HALF_UP);
+
+                cartItemResponse.setSubTotal(subTotal);
+                total=total.add(subTotal);
+            }
+
+
+        CartResponse cartResponse = new CartResponse();
+        cartResponse.setCartItemResponses(cartItemResponses);
+        cartResponse.setTotal(total);
+
+        return cartResponse;
+
     }
 }

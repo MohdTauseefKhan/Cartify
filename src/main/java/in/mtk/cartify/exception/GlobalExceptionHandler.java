@@ -101,4 +101,18 @@ public class GlobalExceptionHandler {
                         .build()
         );
     }
+
+    @ExceptionHandler(InvalidQuantityRequest.class)
+    public ResponseEntity<ErrorResponse> handleConflict(InvalidQuantityRequest e,
+                                                        HttpServletRequest request){
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ErrorResponse.builder()
+                        .path(request.getRequestURI())
+                        .timeStamp(LocalDateTime.now())
+                        .error(HttpStatus.BAD_REQUEST.name())
+                        .message(e.getMessage())
+                        .status(HttpStatus.BAD_REQUEST.value())
+                        .build()
+                );
+    }
 }
