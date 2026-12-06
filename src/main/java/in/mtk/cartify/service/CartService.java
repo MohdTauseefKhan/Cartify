@@ -2,6 +2,7 @@ package in.mtk.cartify.service;
 
 import in.mtk.cartify.dto.CartItemRequest;
 import in.mtk.cartify.dto.CartItemResponse;
+import in.mtk.cartify.dto.CartItemUpdateRequest;
 import in.mtk.cartify.dto.CartResponse;
 import in.mtk.cartify.entity.*;
 import in.mtk.cartify.exception.InvalidQuantityRequest;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -77,17 +79,51 @@ public class CartService {
                 .map(cartMapper::toCartItemResponse)
                 .toList();
 
+        return calculateTotalAndSubtotal(cartItemResponses);
+    }
+
+    @Transactional
+    public CartResponse updateItemQuantity(Long userId, Long itemId, CartItemUpdateRequest request) {
+        Cart cart = cartRepository.findByUserId(userId).orElseThrow(
+                ()-> new ResourceNotFoundException("Cart Not Found")
+        );
+
+        CartItem existingCartItem = cart.getCartItems()
+                .stream()
+                .filter(item->
+                        item.getId().equals(itemId)
+                        )
+                .findFirst()
+                .orElseThrow(()->new ResourceNotFoundException("Cart Item Not Found"));
+
+        if (request.getQuantity()>existingCartItem.getProduct().getStock()){
+            throw new InvalidQuantityRequest("Requested Quantity Exceeds Current Stock");
+        }
+
+        existingCartItem.setQuantity(request.getQuantity());
+        cart.setUpdatedAt(LocalDateTime.now());
+
+        List<CartItemResponse> cartItemResponses = cart.getCartItems()
+                .stream()
+                .map(cartMapper::toCartItemResponse)
+                .toList();
+
+        return calculateTotalAndSubtotal(cartItemResponses);
+
+    }
+
+    public CartResponse calculateTotalAndSubtotal(List<CartItemResponse> cartItemResponses){
         BigDecimal subTotal = BigDecimal.valueOf(0);
         BigDecimal total = BigDecimal.valueOf(0);
 
-            for(CartItemResponse cartItemResponse: cartItemResponses){
-                subTotal = cartItemResponse.getProductResponse().getPrice()
-                        .multiply(BigDecimal.valueOf(cartItemResponse.getQuantity()))
-                                .setScale(2, RoundingMode.HALF_UP);
+        for(CartItemResponse cartItemResponse: cartItemResponses){
+            subTotal = cartItemResponse.getProductResponse().getPrice()
+                    .multiply(BigDecimal.valueOf(cartItemResponse.getQuantity()))
+                    .setScale(2, RoundingMode.HALF_UP);
 
-                cartItemResponse.setSubTotal(subTotal);
-                total=total.add(subTotal);
-            }
+            cartItemResponse.setSubTotal(subTotal);
+            total=total.add(subTotal);
+        }
 
 
         CartResponse cartResponse = new CartResponse();
@@ -95,6 +131,29 @@ public class CartService {
         cartResponse.setTotal(total);
 
         return cartResponse;
+    }
+
+    @Transactional
+    public CartResponse deleteCartItem(Long userId, Long itemId) {
+
+        Cart cart = cartRepository.findByUserId(userId).orElseThrow(
+                ()->new ResourceNotFoundException("Cart Not Found")
+        );
+
+        CartItem existingCartItem = cart.getCartItems().stream()
+                .filter(item->item.getId().equals(itemId))
+                .findFirst()
+                .orElseThrow(()->new ResourceNotFoundException("Cart Item Not Found"));
+
+        cart.getCartItems().remove(existingCartItem);
+        existingCartItem.setCart(null);
+        cart.setUpdatedAt(LocalDateTime.now());
+
+        List<CartItemResponse> cartItemResponses = cart.getCartItems().stream()
+                .map(cartMapper::toCartItemResponse)
+                .toList();
+
+        return calculateTotalAndSubtotal(cartItemResponses);
 
     }
 }

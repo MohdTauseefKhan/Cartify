@@ -1,6 +1,7 @@
 package in.mtk.cartify.controller;
 
 import in.mtk.cartify.dto.CartItemRequest;
+import in.mtk.cartify.dto.CartItemUpdateRequest;
 import in.mtk.cartify.dto.CartResponse;
 import in.mtk.cartify.entity.CustomUserDetails;
 import in.mtk.cartify.service.CartService;
@@ -33,5 +34,26 @@ public class CartController {
             @AuthenticationPrincipal CustomUserDetails user
     ){
         return ResponseEntity.ok(cartService.getCart(user.getId()));
+    }
+
+    @PatchMapping("/items/{itemId}")
+    public ResponseEntity<CartResponse> updateItemQuantity(
+            @AuthenticationPrincipal CustomUserDetails customUserDetails,
+            @PathVariable Long itemId,
+            @RequestBody CartItemUpdateRequest cartItemUpdateRequest
+    ){
+        return ResponseEntity.ok(cartService.updateItemQuantity(
+                customUserDetails.getId(),
+                itemId,
+                cartItemUpdateRequest
+        ));
+    }
+
+    @DeleteMapping("/items/{itemId}")
+    public ResponseEntity<CartResponse> deleteCartItem(
+            @AuthenticationPrincipal CustomUserDetails customUserDetails,
+            @PathVariable Long itemId
+    ){
+        return ResponseEntity.ok(cartService.deleteCartItem(customUserDetails.getId(),itemId));
     }
 }

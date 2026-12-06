@@ -1,11 +1,9 @@
 package in.mtk.cartify.mapper;
 
-import in.mtk.cartify.entity.CartItem;
 import in.mtk.cartify.dto.CartItemResponse;
+import in.mtk.cartify.entity.CartItem;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-
-import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface CartMapper {

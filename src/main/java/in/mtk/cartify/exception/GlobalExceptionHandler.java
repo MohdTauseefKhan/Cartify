@@ -3,6 +3,7 @@ package in.mtk.cartify.exception;
 
 import in.mtk.cartify.dto.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -11,8 +12,11 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 
@@ -112,6 +116,19 @@ public class GlobalExceptionHandler {
                         .error(HttpStatus.BAD_REQUEST.name())
                         .message(e.getMessage())
                         .status(HttpStatus.BAD_REQUEST.value())
+                        .build()
+                );
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleSQLException(DataIntegrityViolationException e){
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.builder()
+                        .timeStamp(LocalDateTime.now())
+                        .error(HttpStatus.CONFLICT.name())
+                        .message("The request could not be completed due to a data integrity conflict.")
+                        .status(HttpStatus.CONFLICT.value())
                         .build()
                 );
     }
