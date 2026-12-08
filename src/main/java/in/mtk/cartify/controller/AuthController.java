@@ -40,7 +40,6 @@ public class AuthController {
             );
 
             UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-
             return ResponseEntity.ok(authService.login(userDetails));
     }
 }

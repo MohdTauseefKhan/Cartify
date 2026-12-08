@@ -40,7 +40,7 @@ public class CartController {
     public ResponseEntity<CartResponse> updateItemQuantity(
             @AuthenticationPrincipal CustomUserDetails customUserDetails,
             @PathVariable Long itemId,
-            @RequestBody CartItemUpdateRequest cartItemUpdateRequest
+            @Valid @RequestBody CartItemUpdateRequest cartItemUpdateRequest
     ){
         return ResponseEntity.ok(cartService.updateItemQuantity(
                 customUserDetails.getId(),
@@ -55,5 +55,12 @@ public class CartController {
             @PathVariable Long itemId
     ){
         return ResponseEntity.ok(cartService.deleteCartItem(customUserDetails.getId(),itemId));
+    }
+
+    @DeleteMapping("/items")
+    public ResponseEntity<CartResponse> deleteCart(
+            @AuthenticationPrincipal CustomUserDetails customUserDetails
+    ){
+        return ResponseEntity.ok(cartService.deleteCart(customUserDetails.getId()));
     }
 }

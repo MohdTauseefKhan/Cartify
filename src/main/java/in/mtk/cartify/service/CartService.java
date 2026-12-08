@@ -113,10 +113,13 @@ public class CartService {
     }
 
     public CartResponse calculateTotalAndSubtotal(List<CartItemResponse> cartItemResponses){
-        BigDecimal subTotal = BigDecimal.valueOf(0);
-        BigDecimal total = BigDecimal.valueOf(0);
+        BigDecimal subTotal;
+        BigDecimal total = BigDecimal.ZERO;
+        List<CartItemResponse> activeCartItems = cartItemResponses.stream()
+                .filter(item->item.getProductResponse().isActive())
+                .toList();
 
-        for(CartItemResponse cartItemResponse: cartItemResponses){
+        for(CartItemResponse cartItemResponse: activeCartItems){
             subTotal = cartItemResponse.getProductResponse().getPrice()
                     .multiply(BigDecimal.valueOf(cartItemResponse.getQuantity()))
                     .setScale(2, RoundingMode.HALF_UP);
@@ -155,5 +158,24 @@ public class CartService {
 
         return calculateTotalAndSubtotal(cartItemResponses);
 
+    }
+
+    @Transactional
+    public CartResponse deleteCart(Long userId) {
+        Cart cart = cartRepository.findByUserId(userId).orElseThrow(
+                ()->new ResourceNotFoundException("Cart Not Found")
+        );
+
+        List<CartItem> cartItems = cart.getCartItems();
+        cart.getCartItems().removeAll(cart.getCartItems());
+        cart.setUpdatedAt(LocalDateTime.now());
+
+        cartItems
+                .forEach(cartItem -> cartItem.setCart(null));
+
+        CartResponse cartResponse = new CartResponse();
+        cartResponse.setCartItemResponses(List.of());
+        cartResponse.setTotal(BigDecimal.valueOf(0));
+        return cartResponse;
     }
 }
