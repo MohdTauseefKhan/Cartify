@@ -40,4 +40,7 @@ public class Address {
 
     @Column(nullable = false)
     private boolean isDefault;
+
+    @Column(nullable = false)
+    private boolean isActive = true;
 }

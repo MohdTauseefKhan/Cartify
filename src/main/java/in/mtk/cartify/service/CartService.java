@@ -113,7 +113,7 @@ public class CartService {
     }
 
     public CartResponse calculateTotalAndSubtotal(List<CartItemResponse> cartItemResponses){
-        BigDecimal subTotal;
+        BigDecimal subTotal= BigDecimal.ZERO;
         BigDecimal total = BigDecimal.ZERO;
         List<CartItemResponse> activeCartItems = cartItemResponses.stream()
                 .filter(item->item.getProductResponse().isActive())
