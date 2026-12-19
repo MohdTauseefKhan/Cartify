@@ -1,6 +1,6 @@
 package in.mtk.cartify.service;
 
-import in.mtk.cartify.dto.ProductUpdateRequest;
+import in.mtk.cartify.dto.OrderResponse;
 import in.mtk.cartify.entity.*;
 import in.mtk.cartify.enums.OrderStatus;
 import in.mtk.cartify.enums.PaymentMode;
@@ -9,9 +9,11 @@ import in.mtk.cartify.exception.EmptyCartException;
 import in.mtk.cartify.exception.InvalidQuantityRequest;
 import in.mtk.cartify.exception.ResourceNotFoundException;
 import in.mtk.cartify.mapper.AddressMapper;
+import in.mtk.cartify.mapper.OrderMapper;
 import in.mtk.cartify.repository.AddressRepository;
 import in.mtk.cartify.repository.CartRepository;
 import in.mtk.cartify.repository.OrderRepository;
+import in.mtk.cartify.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,29 +35,51 @@ public class OrderService {
     private final AddressMapper addressMapper;
     private final UserService userService;
     private final OrderRepository orderRepository;
+    private final OrderMapper orderMapper;
+    private final ProductRepository productRepository;
 
     @Transactional
-    public void createOrder(Long userId, PaymentMode paymentMode) {
+    public OrderResponse createOrder(Long userId, PaymentMode paymentMode) {
         Address address = addressRepository.findByUserIdAndIsDefaultTrueAndIsActiveTrue(userId);
 
         if (address==null) throw new ResourceNotFoundException("Add Default Address");
 
-        Cart userCart = cartRepository.findByUserId(userId).orElseThrow(
+        Cart userCart = cartRepository.findByUserIdWithLock(userId).orElseThrow(
                 ()->new ResourceNotFoundException("Cart Not Found")
         );
 
         List<CartItem> cartItems = userCart.getCartItems();
 
+
         if (cartItems.isEmpty()){
             throw new EmptyCartException("Cart Is Empty");
         }
 
+        List<Long> productIds = cartItems.stream()
+                .map(cartItem -> cartItem.getProduct().getId())
+                .sorted()
+                .toList();
+
+        List<Product> products = productRepository.findAllWithLock(productIds);
+        Map<Long, Product> lockedProducts = products.stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
+
         for (CartItem cartItem:cartItems){
 
-            if(cartItem.getProduct().getStock()<cartItem.getQuantity()){
-                throw new InvalidQuantityRequest(cartItem.getProduct().getName()+" Requested Quantity Exceeds Current Stock");
-            } else if (!cartItem.getProduct().isActive()) {
-                throw new ResourceNotFoundException(cartItem.getProduct().getName()+" Not Found");
+            Product product = lockedProducts.get(cartItem.getProduct().getId());
+
+            if (product == null) {
+                throw new ResourceNotFoundException("Product Not Found");
+            }
+
+            if (!product.isActive()) {
+                throw new ResourceNotFoundException(product.getName() + " Not Found");
+            }
+
+            if (product.getStock() < cartItem.getQuantity()) {
+                throw new InvalidQuantityRequest(
+                        product.getName() + " Requested Quantity Exceeds Current Stock"
+                );
             }
         }
 
@@ -80,7 +107,7 @@ public class OrderService {
                                             .setScale(2,RoundingMode.HALF_UP)
                             );
 
-                            Product product = cartItem.getProduct();
+                            Product product = lockedProducts.get(cartItem.getProduct().getId());
                             product.setStock(product.getStock() - cartItem.getQuantity());
                             order.addItem(orderItem);
                         }
@@ -96,5 +123,15 @@ public class OrderService {
         userCart.setUpdatedAt(LocalDateTime.now());
 
         orderRepository.save(order);
+
+        return orderMapper.toOrderResponse(order);
+    }
+
+    public List<OrderResponse> getAllOrders(Long userId) {
+        List<Order> orders = orderRepository.findAllByUserId(userId);
+
+        return orders.stream()
+                .map(orderMapper::toOrderResponse)
+                .toList();
     }
 }
